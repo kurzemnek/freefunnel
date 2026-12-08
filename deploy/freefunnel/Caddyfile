@@ -1,0 +1,43 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@non_embed {
+		not path /api/public/* /webchat* /chat-widget/*
+	}
+	header @non_embed X-Frame-Options "SAMEORIGIN"
+
+	handle_path /ws/* {
+		reverse_proxy realtime:1999 {
+			header_up -Forwarded
+		}
+	}
+
+	handle_path /storage/* {
+		rewrite * /{$S3_BUCKET}{uri}
+		reverse_proxy filesystem:9000 {
+			header_up -Forwarded
+		}
+	}
+
+	handle /mcp* {
+		reverse_proxy mcp-server:3333 {
+			flush_interval -1
+			header_up -Forwarded
+		}
+	}
+
+	handle {
+		reverse_proxy builder:3000 {
+			header_up -Forwarded
+		}
+	}
+}

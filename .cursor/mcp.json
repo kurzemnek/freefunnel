@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "freefunnel": {
+      "type": "http",
+      "url": "http://localhost:3123/mcp/messages",
+      "headers": {
+        "Authorization": "Bearer ${FREEFUNNEL_WORKSPACE_TOKEN}"
+      }
+    }
+  }
+}

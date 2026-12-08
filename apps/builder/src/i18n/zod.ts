@@ -1,0 +1,50 @@
+import {
+  ar,
+  da,
+  de,
+  en,
+  es,
+  fi,
+  fr,
+  he,
+  id,
+  it,
+  ja,
+  nl,
+  pt,
+  ro,
+  ru,
+  sv,
+  tr,
+  vi,
+  zhCN,
+  zhTW,
+} from "zod/locales"
+import { type Locale, resolveLocale } from "./config"
+
+const localeConfig = {
+  ar,
+  da,
+  de,
+  en,
+  es,
+  fi,
+  fr,
+  he,
+  id,
+  it,
+  ja,
+  nl,
+  "pt-BR": pt,
+  "pt-PT": pt,
+  ro,
+  ru,
+  sv,
+  tr,
+  vi,
+  "zh-CN": zhCN,
+  "zh-TW": zhTW,
+} satisfies Record<Locale, typeof en>
+
+export const getZodLocaleConfig = (locale: string) =>
+  localeConfig[resolveLocale(locale)]()

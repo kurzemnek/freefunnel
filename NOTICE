@@ -1,0 +1,10 @@
+FreeFunnel Distribution Notice
+==============================
+
+FreeFunnel (https://github.com/kurzemnek/freefunnel) is an MIT-licensed fork and
+distribution based on ChatbotX Community Edition (https://github.com/ChatbotXIO/ChatbotX),
+originally developed by AhaChat LLC under the MIT License.
+
+All upstream commercial-licensed directories ("apps/builder/src/enterprise" and
+"packages/database/src/schema/enterprise") have been removed from this repository
+so that the entire repository is distributed strictly under the MIT License.

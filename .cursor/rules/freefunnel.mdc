@@ -1,0 +1,26 @@
+---
+alwaysApply: true
+---
+
+# FreeFunnel Monorepo & Agent Architecture Rules
+
+1. **Monorepo Layout (`pnpm` + Turborepo)**:
+   - `apps/builder` — Next.js App Router UI, visual React Flow editor, hosted `/p/[slug]` mini-landings, oRPC private & public `/api/v1/*` REST routers, OpenAPI 3.1 spec (`/api/v1/openapi.json`), and `/llms.txt`.
+   - `apps/worker` — BullMQ runtime workers executing flows, channel messages, delays, broadcasts, sequences, AI embeddings, and 1-minute webinar slot dispatches.
+   - `apps/mcp-server` — Model Context Protocol server (`freefunnel-mcp`) exposing Streamable HTTP (`/mcp/messages`), SSE (`/mcp/sse`), and stdio transports.
+   - `packages/business` — Domain services (`funnel-leads`, `webinar-calendar`, `flow`, `contact`, `ai-file`, etc.).
+   - `packages/flow-config` — Node/step Zod schemas, per-channel publish validators, and the declarative `FlowSpec` JSON DSL compiler (`src/authoring/{spec-schema,compile}.ts`).
+   - `packages/database` — Drizzle ORM PostgreSQL 18 + TimescaleDB schema and migrations.
+   - `integrations/*` — Native channel adapters (`telegram`, `max`, `instagram`, `whatsapp`, `messenger`, `webchat`, `smtp`, etc.).
+
+2. **Edge Instrumentation & Client Bundle Safety**:
+   - `apps/builder/src/instrumentation.ts` transitively checks `@chatbotx.io/business` and `@chatbotx.io/utils`. Use Web Crypto (`crypto.subtle`, `crypto.getRandomValues`) in shared business modules; if Node built-ins are required in `@chatbotx.io/utils`, resolve via `process.getBuiltinModule("node:...")` with `import type`.
+   - Never import `@chatbotx.io/business` root barrel in `"use client"` files.
+
+3. **Declarative Flow Authoring (`FlowSpec`)**:
+   - Never hand-write raw React Flow `x/y` node coordinates when building or templating funnels. Author `FlowSpec` JSON (`send`, `checkSubscription`, `collectInput`, `httpRequest`, `wait`, `branch`, `action`, `startFlow`, `addNote`, `goto`) and compile via `compileFlowSpec` / `POST /api/v1/flows`.
+
+4. **Security & Customization**:
+   - Authenticate MCP & REST API calls via `Authorization: Bearer <WORKSPACE_TOKEN>` (or `x-workspace-token`).
+   - Always scope database queries by `workspaceId` and validate foreign-key references (`inboxId`, `flowId`, `webinarEventId`) against the caller's `workspaceId`.
+   - For white-labeling, custom themes, Russian payment webhooks (`ЮKassa`, `Prodamus`, `Robokassa`, `Tribute`), `amoCRM` / `Битрикс24` sync, and custom flow steps, read [`docs/freefunnel/customizing-with-ai.md`](../../docs/freefunnel/customizing-with-ai.md).
