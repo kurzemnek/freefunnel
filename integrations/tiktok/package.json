@@ -16,7 +16,7 @@
   "devDependencies": {
     "@chatbotx.io/typescript-config": "workspace:*",
     "@chatbotx.io/vitest-config": "workspace:*",
-    "msw": "^2.7.3",
+    "msw": "^3.0.9",
     "typescript": "^5",
     "vitest": "^3.2.4"
   },
