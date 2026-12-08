@@ -1,0 +1,82 @@
+import {
+  HandleRequestType,
+  Integration,
+  type IntegrationDefinition,
+} from "@chatbotx.io/sdk"
+import {
+  checkChannelMember,
+  connect,
+  deleteWebhook,
+  registerWebhook,
+} from "./apis/bot"
+import { TelegramAPIException } from "./exception"
+import { contactHandlers } from "./handlers/contact"
+import { conversationHandlers } from "./handlers/conversation"
+import { messageHandlers } from "./handlers/message"
+import { webhookHandler } from "./handlers/webhook"
+import { extractTelegramTransport } from "./lib/http-client"
+import type {
+  TelegramActions,
+  TelegramAuthValue,
+  TelegramConfig,
+} from "./schema"
+
+const config: IntegrationDefinition<
+  TelegramConfig,
+  TelegramAuthValue,
+  TelegramActions
+> = {
+  name: "telegram",
+  channels: {
+    channel: {
+      message: messageHandlers,
+      conversation: conversationHandlers,
+      contact: contactHandlers,
+    },
+  },
+  actions: {
+    connect: async ({ botToken, proxyUrl, apiBaseUrl }) => {
+      const botData = await connect({ botToken, proxyUrl, apiBaseUrl })
+
+      return {
+        id: botData.id.toString(),
+        username: botData.username as string,
+      }
+    },
+    registerWebhook: async ({
+      botToken,
+      webhookUrl,
+      secretToken,
+      proxyUrl,
+      apiBaseUrl,
+    }) =>
+      registerWebhook({
+        botToken,
+        webhookUrl,
+        secretToken,
+        proxyUrl,
+        apiBaseUrl,
+      }),
+    checkChannelMember: async (props) => checkChannelMember(props),
+  },
+  handleRequest: async (props) => {
+    const segments = new URL(props.req.url).pathname.split("/")
+    const action = segments.pop()
+
+    switch (action) {
+      case HandleRequestType.webhook:
+        return await webhookHandler(props)
+      default:
+        throw new TelegramAPIException(
+          `${props.req.method} ${props.req.url} is not implemented`,
+        )
+    }
+  },
+  disconnect: async (auth: TelegramAuthValue): Promise<void> => {
+    await deleteWebhook(auth.secretText, extractTelegramTransport(auth))
+  },
+}
+
+export const integration = new Integration<
+  IntegrationDefinition<TelegramConfig, TelegramAuthValue, TelegramActions>
+>(config)

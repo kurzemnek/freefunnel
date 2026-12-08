@@ -1,0 +1,104 @@
+"use client"
+
+import type { DispatchStatKey } from "@chatbotx.io/analytics/schemas"
+import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
+import { useParams } from "next/navigation"
+import { useFormatter, useTranslations } from "next-intl"
+import { memo, useCallback, useState } from "react"
+import { useBroadcastStatsStore } from "../provider/broadcast-stats-store-context"
+import { BroadcastContactsDialog } from "./broadcast-contacts-dialog"
+
+type Props = {
+  broadcastId: string
+  field: DispatchStatKey
+}
+
+export const BroadcastStatsCell = memo(function BroadcastStatsCell({
+  broadcastId,
+  field,
+}: Props) {
+  const { workspaceId } = useParams<{ workspaceId: string }>()
+  const formatter = useFormatter()
+  const t = useTranslations()
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  const stats = useBroadcastStatsStore((state) => state.stats[broadcastId])
+  const isLoading = useBroadcastStatsStore((state) => state.isLoading)
+
+  const handleClick = useCallback(() => {
+    setDialogOpen(true)
+  }, [])
+
+  const handleDialogChange = useCallback((open: boolean) => {
+    setDialogOpen(open)
+  }, [])
+
+  if (isLoading) {
+    return <Skeleton className="h-4 w-12" />
+  }
+
+  if (!stats) {
+    return <span className="text-muted-foreground">-</span>
+  }
+
+  if (
+    stats.measurement &&
+    (field === "message:delivered" || field === "message:seen")
+  ) {
+    return (
+      <span className="text-muted-foreground">{t("analytics.unknown")}</span>
+    )
+  }
+  const accepted =
+    stats.measurement?.delivery === "unknown" && field === "message:sent"
+
+  const value = stats[field]
+  const sent = stats["message:sent"]
+
+  const getPercentage = () => {
+    if (
+      field === "message:sent" ||
+      (stats.measurement && field === "message:failed") ||
+      !value ||
+      !sent
+    ) {
+      return null
+    }
+    const percentage = (value / sent) * 100
+    return percentage.toFixed(1)
+  }
+
+  const percentage = getPercentage()
+
+  return (
+    <>
+      <button
+        className={
+          value ? "cursor-pointer tabular-nums hover:underline" : "tabular-nums"
+        }
+        disabled={!value}
+        onClick={handleClick}
+        type="button"
+      >
+        {value ? formatter.number(value) : "----"}
+        {accepted && (
+          <span className="block text-muted-foreground text-xs">
+            {t("flowAnalytics.stats.accepted")}
+          </span>
+        )}
+        {percentage && (
+          <span className="ms-1 text-muted-foreground">({percentage}%)</span>
+        )}
+      </button>
+
+      <BroadcastContactsDialog
+        broadcastId={broadcastId}
+        eventType={field}
+        onOpenChange={handleDialogChange}
+        open={dialogOpen}
+        total={value}
+        workspaceId={workspaceId}
+      />
+    </>
+  )
+})

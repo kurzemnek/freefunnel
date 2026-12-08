@@ -1,0 +1,249 @@
+import type { DatabaseClient } from "@chatbotx.io/database/client"
+import {
+  and,
+  db,
+  eq,
+  findOrFail,
+  isDatabaseError,
+} from "@chatbotx.io/database/client"
+import { integrationTypes } from "@chatbotx.io/database/partials"
+import { integrationTelegramModel } from "@chatbotx.io/database/schema"
+import type { IntegrationTelegramModel } from "@chatbotx.io/database/types"
+import { createId } from "@chatbotx.io/utils"
+import { BaseService } from "../base.service"
+import { ChatbotXException } from "../errors"
+import { connectChannelIntegration } from "../inbox/connect-channel"
+import { inboxService } from "../inbox/service"
+import { workspaceService } from "../workspace"
+import { generateSigningSecret } from "../workspace-api-token/credentials"
+
+const UNIQUE_VIOLATION_CODE = "23505"
+const WEBHOOK_SECRET_PATTERN = /^[A-Za-z0-9_-]{1,256}$/
+
+class TelegramIntegrationService extends BaseService {
+  findByInboxIdForWorkspace(props: { inboxId: string; workspaceId: string }) {
+    return findOrFail({
+      table: integrationTelegramModel,
+      where: { inboxId: props.inboxId, workspaceId: props.workspaceId },
+    })
+  }
+
+  findByIdForWorkspace(props: { id: string; workspaceId: string }) {
+    return findOrFail({
+      table: integrationTelegramModel,
+      where: { id: props.id, workspaceId: props.workspaceId },
+      message: "Integration Telegram not found",
+    })
+  }
+
+  async listByWorkspace(
+    where: Partial<Pick<IntegrationTelegramModel, "workspaceId">>,
+  ): Promise<Omit<IntegrationTelegramModel, "auth">[]> {
+    return await db.query.integrationTelegramModel.findMany({
+      where,
+      columns: { auth: false },
+      orderBy: {
+        createdAt: "asc",
+      },
+    })
+  }
+
+  async findByBotId(botId: string): Promise<IntegrationTelegramModel | null> {
+    return (
+      (await db.query.integrationTelegramModel.findFirst({
+        where: { botId },
+      })) ?? null
+    )
+  }
+
+  async connect(input: {
+    workspaceId?: string
+    ownerId: string
+    createdBy: string
+    botId: string
+    botUsername: string
+    botToken: string
+    proxyUrl?: string | null
+    apiBaseUrl?: string | null
+    onConnected: (ctx: {
+      integrationId: string
+      webhookSecretToken: string
+    }) => Promise<void>
+  }): Promise<{
+    workspaceId: string
+    createdWorkspace: boolean
+    wasCreated: boolean
+    integrationId: string
+  }> {
+    const {
+      ownerId,
+      createdBy,
+      botId,
+      botUsername,
+      botToken,
+      proxyUrl,
+      apiBaseUrl,
+      onConnected,
+    } = input
+    let { workspaceId } = input
+
+    try {
+      return await db.transaction(async (tx) => {
+        const webhookSecretToken = generateSigningSecret()
+        const trimmedProxy = proxyUrl?.trim() || undefined
+        const trimmedApiBase = apiBaseUrl?.trim() || undefined
+        const auth = {
+          authType: "secretText" as const,
+          secretText: botToken,
+          metadata: {
+            webhookSecretToken,
+            ...(trimmedProxy ? { proxyUrl: trimmedProxy } : {}),
+            ...(trimmedApiBase ? { apiBaseUrl: trimmedApiBase } : {}),
+          },
+        }
+        let createdWorkspace = false
+        let effectiveOwnerId = ownerId
+
+        if (!workspaceId) {
+          const workspace = await workspaceService.create({
+            tx,
+            createdBy,
+            data: {
+              name: botUsername,
+              timezone: "UTC",
+              ownerId: createdBy,
+            },
+          })
+          workspaceId = workspace.id
+          effectiveOwnerId = createdBy
+          createdWorkspace = true
+        }
+
+        const integrationId = createId()
+        const { wasCreated } = await connectChannelIntegration({
+          tx,
+          ownerId: effectiveOwnerId,
+          inboxData: {
+            id: createId(),
+            workspaceId,
+            name: botUsername,
+            channel: integrationTypes.enum.telegram,
+            sourceId: botId,
+          },
+          insertIntegration: async (inboxId) => {
+            await tx.insert(integrationTelegramModel).values({
+              id: integrationId,
+              inboxId,
+              workspaceId: workspaceId as string,
+              botId,
+              name: botUsername,
+              auth,
+            })
+          },
+        })
+
+        await onConnected({ integrationId, webhookSecretToken })
+
+        return {
+          workspaceId,
+          createdWorkspace,
+          wasCreated,
+          integrationId,
+        }
+      })
+    } catch (error) {
+      if (
+        isDatabaseError(error) &&
+        error.cause.code === UNIQUE_VIOLATION_CODE
+      ) {
+        throw new ChatbotXException("Bot already connected")
+      }
+      throw error
+    }
+  }
+
+  /** Server-only upgrade path: retain a valid secret, provision legacy bots. */
+  async ensureWebhookSecret(input: {
+    id: string
+    workspaceId: string
+  }): Promise<string> {
+    return await db.transaction(async (tx) => {
+      const scope = and(
+        eq(integrationTelegramModel.id, input.id),
+        eq(integrationTelegramModel.workspaceId, input.workspaceId),
+      )
+      const [integration] = await tx
+        .select({ auth: integrationTelegramModel.auth })
+        .from(integrationTelegramModel)
+        .where(scope)
+        .for("update")
+      if (!integration) {
+        throw new ChatbotXException(
+          "Integration Telegram not found",
+          "notFound",
+          404,
+        )
+      }
+      const metadata =
+        integration.auth.metadata &&
+        typeof integration.auth.metadata === "object" &&
+        !Array.isArray(integration.auth.metadata)
+          ? (integration.auth.metadata as Record<string, unknown>)
+          : {}
+      const existing = metadata.webhookSecretToken
+      if (
+        typeof existing === "string" &&
+        WEBHOOK_SECRET_PATTERN.test(existing)
+      ) {
+        return existing
+      }
+      const webhookSecretToken = generateSigningSecret()
+      await tx
+        .update(integrationTelegramModel)
+        .set({
+          auth: {
+            ...integration.auth,
+            metadata: { ...metadata, webhookSecretToken },
+          },
+        })
+        .where(scope)
+      return webhookSecretToken
+    })
+  }
+
+  async disconnect(input: {
+    workspaceId: string
+    id: string
+    inboxId: string
+    ownerId: string
+    tx?: DatabaseClient
+  }): Promise<void> {
+    const { workspaceId, id, inboxId, ownerId, tx } = input
+
+    const run = async (client: DatabaseClient) => {
+      await client
+        .delete(integrationTelegramModel)
+        .where(
+          and(
+            eq(integrationTelegramModel.id, id),
+            eq(integrationTelegramModel.workspaceId, workspaceId),
+          ),
+        )
+      await inboxService.disconnect({
+        inboxId,
+        ownerId,
+        workspaceId,
+        reason: "manual",
+        tx: client,
+      })
+    }
+
+    if (tx) {
+      await run(tx)
+      return
+    }
+    await db.transaction(run)
+  }
+}
+
+export const telegramIntegrationService = new TelegramIntegrationService()

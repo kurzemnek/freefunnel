@@ -1,0 +1,318 @@
+name: ${COMPOSE_PROJECT_NAME:-freefunnel}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
+x-app-environment: &app-environment
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Generate an instance environment first}
+  BETTER_AUTH_URL: ${BUILDER_URL:-http://localhost:3123}
+  BETTER_AUTH_TRUSTED_ORIGINS: ${BUILDER_URL:-http://localhost:3123}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-freefunnel}:${POSTGRES_PASSWORD:?Generate an instance environment first}@postgres:5432/${POSTGRES_DB:-freefunnel}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Generate an instance environment first}
+  FF_AUTO_VERIFY_FIRST_OWNER: ${FF_AUTO_VERIFY_FIRST_OWNER:-true}
+  FF_SINGLE_OWNER_MODE: ${FF_SINGLE_OWNER_MODE:-true}
+  FF_REQUIRE_EMAIL_VERIFICATION: ${FF_REQUIRE_EMAIL_VERIFICATION:-false}
+  FF_ALLOWED_LOCAL_AI_URLS: ${FF_ALLOWED_LOCAL_AI_URLS:-}
+  FF_PROXY_STORAGE_UPLOADS: ${FF_PROXY_STORAGE_UPLOADS:-}
+  FF_BRAND_NAME: ${FF_BRAND_NAME:-}
+  FF_BRAND_THEME: ${FF_BRAND_THEME:-}
+  FF_LOGO_LIGHT_URL: ${FF_LOGO_LIGHT_URL:-}
+  FF_LOGO_DARK_URL: ${FF_LOGO_DARK_URL:-}
+  FF_FAVICON_URL: ${FF_FAVICON_URL:-}
+  FF_CUSTOM_CSS: ${FF_CUSTOM_CSS:-}
+  TRUST_FORWARDED_HEADER: ${TRUST_FORWARDED_HEADER:-false}
+  HOSTNAME: 0.0.0.0
+  JAVASCRIPT_EXECUTOR_URL: http://javascript-executor:3210
+  JAVASCRIPT_EXECUTOR_TOKEN: ${JAVASCRIPT_EXECUTOR_TOKEN:?Generate an instance environment first}
+  NEXT_PUBLIC_STORAGE_URL: ${ASSET_URL:-http://localhost:3123/storage/}
+  NEXT_PUBLIC_BUILDER_URL: ${BUILDER_URL:-http://localhost:3123}
+  NEXT_PUBLIC_EDITION: community
+  PLATFORM_PRIVACY_URL: ${PRIVACY_URL:-}
+  PLATFORM_TERMS_URL: ${TERMS_URL:-}
+  NODE_OPTIONS: --max-old-space-size=4096
+  REALTIME_API_KEY: ${REALTIME_API_KEY:?Generate an instance environment first}
+  REALTIME_BROADCAST_SECRET: ${REALTIME_BROADCAST_SECRET:?Generate an instance environment first}
+  REALTIME_INTERNAL_URL: http://realtime:1999
+  REDIS_URL: redis://redis:6379
+  RUN_DB_MIGRATE: "false"
+  RUN_DB_SEED: "false"
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Generate an instance environment first}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Generate an instance environment first}
+  S3_BUCKET: ${S3_BUCKET:-freefunnel}
+  S3_ENDPOINT: http://filesystem:9000
+  S3_REGION: us-east-1
+  SCHEDULER_BUCKET_RANGE: 0-255
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_FROM: ${SMTP_FROM:-FreeFunnel <no-reply@localhost>}
+  SMTP_SERVER: ${SMTP_SERVER:-smtp://mailhog:1025}
+
+x-app: &app
+  platform: linux/amd64
+  restart: unless-stopped
+  environment: *app-environment
+  logging: *default-logging
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  security_opt:
+    - "no-new-privileges:true"
+  networks: [main]
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    filesystem:
+      condition: service_healthy
+    filesystem-init:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg18.4-ts2.27.2-all@sha256:aa6894727099544a69b240c1815718c8c76461b9cb90f00413aed934a66e7b4c
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-freefunnel}
+      POSTGRES_USER: ${POSTGRES_USER:-freefunnel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate an instance environment first}
+    volumes:
+      - db-data:/home/postgres/pgdata
+    networks: [main]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -d "$${POSTGRES_DB}" -U "$${POSTGRES_USER}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  redis:
+    image: redis:8.8.0-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005
+    restart: unless-stopped
+    logging: *default-logging
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis-data:/data
+    networks: [main]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  filesystem:
+    image: rustfs/rustfs:1.0.0-beta.8@sha256:fa19210ac4697c79d7ccca1ec9b0eb91aebacc6691991ffb14014bb3c67e6cc3
+    restart: unless-stopped
+    logging: *default-logging
+    command: [server, /data, --console-address, ":9001"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?Generate an instance environment first}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?Generate an instance environment first}
+    ports:
+      - "127.0.0.1:${S3_PORT:-9000}:9000"
+    volumes:
+      - filesystem-data:/data
+    networks: [main]
+    healthcheck:
+      test: [CMD, curl, -f, http://127.0.0.1:9000/health]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  filesystem-init:
+    image: rustfs/rc:v0.1.22@sha256:29434e13d06aede040c3e02f7ea5c043d6aba4ab4fe91390abe9c8da8b243418
+    logging: *default-logging
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Generate an instance environment first}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Generate an instance environment first}
+      S3_BUCKET: ${S3_BUCKET:-freefunnel}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        rc alias set local http://filesystem:9000 "$${S3_ACCESS_KEY_ID}" "$${S3_SECRET_ACCESS_KEY}" >/dev/null
+        rc mb "local/$${S3_BUCKET}" --ignore-existing
+        touch /tmp/empty
+        rc cp /tmp/empty "local/$${S3_BUCKET}/public/"
+        rc anonymous set public "local/$${S3_BUCKET}/public"
+    depends_on:
+      filesystem:
+        condition: service_healthy
+    networks: [main]
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1@sha256:8d76a3d4ffa32a3661311944007a415332c4bb855657f4f6c57996405c009bea
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "127.0.0.1:${MAILHOG_PORT:-8025}:8025"
+    networks: [main]
+
+  builder:
+    <<: *app
+    image: ${BUILDER_IMAGE:-freefunnel-builder:0.1.0-dev}
+    build:
+      context: ../..
+      dockerfile: apps/builder/docker/Dockerfile
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  # Explicit one-shot commands. Normal startup never changes the DB schema.
+  migrate:
+    <<: *app
+    image: ${BUILDER_IMAGE:-freefunnel-builder:0.1.0-dev}
+    profiles: [maintenance]
+    restart: "no"
+    command: [migrate]
+
+  seed:
+    <<: *app
+    image: ${BUILDER_IMAGE:-freefunnel-builder:0.1.0-dev}
+    profiles: [maintenance]
+    restart: "no"
+    command: [seed]
+
+  # Enable only after checking pending jobs when restoring an existing instance.
+  worker:
+    <<: *app
+    init: true
+    image: ${WORKER_IMAGE:-freefunnel-worker:0.1.0-dev}
+    profiles: [workers]
+    build:
+      context: ../..
+      dockerfile: apps/worker/docker/Dockerfile
+    networks: [main, executor]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      filesystem-init:
+        condition: service_completed_successfully
+      javascript-executor:
+        condition: service_healthy
+
+  javascript-executor:
+    image: ${EXECUTOR_IMAGE:-freefunnel-javascript-executor:0.1.0-dev}
+    profiles: [workers]
+    build:
+      context: ../..
+      dockerfile: apps/javascript-executor/docker/Dockerfile
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      JAVASCRIPT_EXECUTOR_TOKEN: ${JAVASCRIPT_EXECUTOR_TOKEN:?Generate an instance environment first}
+      MAX_CONCURRENCY: "2"
+    networks: [executor]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 2
+    healthcheck:
+      test: [CMD, curl, -f, http://127.0.0.1:3210/health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  realtime:
+    <<: *app
+    image: ${REALTIME_IMAGE:-freefunnel-realtime:0.1.0-dev}
+    build:
+      context: ../..
+      dockerfile: apps/realtime/docker/Dockerfile
+    environment:
+      REALTIME_BROADCAST_SECRET: ${REALTIME_BROADCAST_SECRET:?Generate an instance environment first}
+      NEXT_PUBLIC_BUILDER_URL: http://builder:3000
+      HOSTNAME: 0.0.0.0
+      RUN_DB_MIGRATE: "false"
+      RUN_DB_SEED: "false"
+    ports:
+      - "127.0.0.1:${REALTIME_PORT:-1999}:1999"
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:1999/parties/main/health').then(r=>process.exit(r.status===403?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mcp-server:
+    platform: linux/amd64
+    restart: unless-stopped
+    image: ${MCP_SERVER_IMAGE:-freefunnel-mcp-server:0.1.0-dev}
+    build:
+      context: ../..
+      dockerfile: apps/mcp-server/docker/Dockerfile
+    environment:
+      CHATBOTX_API_URL: http://builder:3000/api
+      CHATBOTX_MCP_SERVER_NAME: "freefunnel"
+      CHATBOTX_MCP_TRANSPORT: sse
+      CHATBOTX_MCP_HOST: 0.0.0.0
+      CHATBOTX_MCP_PORT: "3333"
+      CHATBOTX_MCP_SSE_PATH: /mcp/sse
+      CHATBOTX_MCP_MESSAGES_PATH: /mcp/messages
+    logging: *default-logging
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    security_opt:
+      - "no-new-privileges:true"
+    networks: [main]
+    depends_on:
+      builder:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3333/mcp/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+  gateway:
+    image: caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-freefunnel}
+    ports:
+      - "127.0.0.1:${BUILDER_PORT:-3123}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [main]
+    read_only: true
+    tmpfs: [/data, /config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      builder:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/api/health]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+networks:
+  main:
+    driver: bridge
+  executor:
+    driver: bridge
+    internal: true
+
+volumes:
+  db-data:
+  redis-data:
+  filesystem-data:

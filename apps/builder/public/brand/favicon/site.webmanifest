@@ -1,0 +1,14 @@
+{
+  "name": "FreeFunnel",
+  "short_name": "FF",
+  "icons": [
+    {
+      "src": "/brand/freefunnel/icon_black.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}

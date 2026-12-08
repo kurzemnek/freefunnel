@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <style>
+      .bg { fill: #FAF9F6; }
+      .grid { stroke: #ECEAE4; stroke-width: 1; }
+      .hdr-kicker { font: 700 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #475467; letter-spacing: 0.12em; }
+      .hdr-title { font: 700 30px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: #101828; }
+      .hdr-sub { font: 400 17px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: #475467; }
+      .col-box { fill: #FFFFFF; stroke: #D0D5DD; stroke-width: 1.5; rx: 18; }
+      .col-box-core { fill: #FFFFFF; stroke: #155EEF; stroke-width: 2; rx: 18; }
+      .step-num { font: 700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #155EEF; letter-spacing: 0.08em; }
+      .col-title { font: 700 20px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: #101828; }
+      .node { fill: #F8FAFC; stroke: #E2E8F0; stroke-width: 1.2; rx: 12; }
+      .node-blue { fill: #EFF4FF; stroke: #B2CCFF; stroke-width: 1.2; rx: 12; }
+      .node-title { font: 600 16px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: #101828; }
+      .node-code { font: 500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #344054; }
+      .node-desc { font: 400 14px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: #475467; }
+      .arrow { stroke: #667085; stroke-width: 2; fill: none; marker-end: url(#ah); }
+      .arrow-blue { stroke: #155EEF; stroke-width: 2.2; fill: none; marker-end: url(#ahb); }
+      .foot-box { fill: #101828; rx: 14; }
+      .foot-text { font: 500 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #F2F4F7; }
+      .foot-accent { fill: #84CAFF; font-weight: 700; }
+    </style>
+    <marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#667085"/>
+    </marker>
+    <marker id="ahb" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#155EEF"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="1000" class="bg"/>
+  <line x1="64" y1="142" x2="1536" y2="142" class="grid"/>
+
+  <text x="64" y="62" class="hdr-kicker">АРХИТЕКТУРА FREEFUNNEL V1.3 · DOCKER COMPOSE · MIT</text>
+  <text x="64" y="102" class="hdr-title">От рекламного клика и ИИ-компилятора сценария до рассылки и офлайн-конверсии</text>
+  <text x="64" y="128" class="hdr-sub">Единый контур на собственном VPS: без поминутных и поконтактных лимитов, с честными статусами доставки и MCP-управлением</text>
+
+  <!-- Column 1: Entry & Attribution -->
+  <rect x="64" y="176" width="330" height="680" class="col-box"/>
+  <text x="88" y="212" class="step-num">01 · ТОЧКИ ВХОДА И МЕТКИ</text>
+  <text x="88" y="240" class="col-title">Трафик и мини-лендинги</text>
+
+  <rect x="88" y="268" width="282" height="118" class="node"/>
+  <text x="106" y="298" class="node-title">Мини-лендинги /p/[slug]</text>
+  <text x="106" y="322" class="node-code">A/B сплит 50/50 · sticky cookie</text>
+  <text x="106" y="346" class="node-desc">Захват utm_*, yclid и _ym_uid</text>
+  <text x="106" y="366" class="node-desc">до редиректа в мессенджер</text>
+
+  <rect x="88" y="406" width="282" height="110" class="node"/>
+  <text x="106" y="436" class="node-title">Формы с внешних сайтов</text>
+  <text x="106" y="460" class="node-code">POST /api/public/funnel-leads</text>
+  <text x="106" y="484" class="node-desc">Тильда / Next.js → короткий</text>
+  <text x="106" y="504" class="node-desc">токен deep-link в Start бота</text>
+
+  <rect x="88" y="536" width="282" height="110" class="node"/>
+  <text x="106" y="566" class="node-title">Кодовые слова (Reels / Shorts)</text>
+  <text x="106" y="590" class="node-code">exact · contains · regex</text>
+  <text x="106" y="614" class="node-desc">Проверка подписки на канал</text>
+  <text x="106" y="634" class="node-desc">Telegram / MAX перед выдачей</text>
+
+  <rect x="88" y="666" width="282" height="162" class="node"/>
+  <text x="106" y="696" class="node-title">Импорт базы подписчиков</text>
+  <text x="106" y="720" class="node-code">CSV / JSON маппинг тегов</text>
+  <text x="106" y="746" class="node-desc">Перенос накопленных Telegram</text>
+  <text x="106" y="766" class="node-desc">и MAX user_id, телефонов,</text>
+  <text x="106" y="786" class="node-desc">email и пользовательских полей</text>
+  <text x="106" y="806" class="node-desc">без повторной подписки</text>
+
+  <!-- Column 2: Core & AI Compiler -->
+  <rect x="436" y="176" width="356" height="680" class="col-box-core"/>
+  <text x="460" y="212" class="step-num">02 · ЯДРО И ИИ-УПРАВЛЕНИЕ</text>
+  <text x="460" y="240" class="col-title">Next.js 16 + FlowSpec + MCP</text>
+
+  <rect x="460" y="268" width="308" height="136" class="node-blue"/>
+  <text x="478" y="298" class="node-title">Streamable HTTP MCP-сервер</text>
+  <text x="478" y="322" class="node-code">POST /mcp/messages · Bearer</text>
+  <text x="478" y="346" class="node-desc">19 предметных инструментов +</text>
+  <text x="478" y="366" class="node-desc">2 мета-инструмента поверх</text>
+  <text x="478" y="386" class="node-desc">350 методов REST API v1</text>
+
+  <rect x="460" y="424" width="308" height="136" class="node-blue"/>
+  <text x="478" y="454" class="node-title">Компилятор FlowSpec → Холст</text>
+  <text x="478" y="478" class="node-code">flows_validate → flows_create</text>
+  <text x="478" y="502" class="node-desc">ИИ-агент передаёт логику шагов;</text>
+  <text x="478" y="522" class="node-desc">сервер сам строит координаты</text>
+  <text x="478" y="542" class="node-desc">узлов, рёбра и проверяет типы</text>
+
+  <rect x="460" y="580" width="308" height="118" class="node"/>
+  <text x="478" y="610" class="node-title">Портативные связки ff1:...</text>
+  <text x="478" y="634" class="node-code">10 встроенных шаблонов РФ</text>
+  <text x="478" y="658" class="node-desc">Экспорт и перенос сценария +</text>
+  <text x="478" y="678" class="node-desc">мини-лендинга одной строкой</text>
+
+  <rect x="460" y="718" width="308" height="110" class="node"/>
+  <text x="478" y="748" class="node-title">Единое окно диалогов (Inbox)</text>
+  <text x="478" y="772" class="node-code">Пауза бота при ответе человека</text>
+  <text x="478" y="796" class="node-desc">Карточка контакта, теги, UTM</text>
+  <text x="478" y="816" class="node-desc">и история оплат в одном окне</text>
+
+  <!-- Column 3: State & Queue -->
+  <rect x="834" y="176" width="330" height="680" class="col-box"/>
+  <text x="858" y="212" class="step-num">03 · ОЧЕРЕДИ И ДАННЫЕ</text>
+  <text x="858" y="240" class="col-title">BullMQ + PostgreSQL + Redis</text>
+
+  <rect x="858" y="268" width="282" height="136" class="node"/>
+  <text x="876" y="298" class="node-title">Вебинарный календарь</text>
+  <text x="876" y="322" class="node-code">Сжатие окон 10:00–21:00</text>
+  <text x="876" y="346" class="node-desc">Прогрев не падает ночью;</text>
+  <text x="876" y="366" class="node-desc">при сдвиге эфира задачи -60/-15</text>
+  <text x="876" y="386" class="node-desc">атомарно перестраиваются</text>
+
+  <rect x="858" y="424" width="282" height="126" class="node"/>
+  <text x="876" y="454" class="node-title">Движок рассылок и цепочек</text>
+  <text x="876" y="478" class="node-code">BullMQ rate-limit · сегменты</text>
+  <text x="876" y="502" class="node-desc">Фильтр по мессенджеру, тегам</text>
+  <text x="876" y="522" class="node-desc">и источникам; автоотметка</text>
+  <text x="876" y="540" class="node-desc">блока 403 Forbidden</text>
+
+  <rect x="858" y="570" width="282" height="126" class="node"/>
+  <text x="876" y="600" class="node-title">PostgreSQL 16 + pgvector</text>
+  <text x="876" y="624" class="node-code">52 таблицы · Drizzle ORM</text>
+  <text x="876" y="648" class="node-desc">Вся база контактов, диалогов,</text>
+  <text x="876" y="668" class="node-desc">событий и RAG-индексов лежит</text>
+  <text x="876" y="686" class="node-desc">локально на диске вашего VPS</text>
+
+  <rect x="858" y="716" width="282" height="112" class="node"/>
+  <text x="876" y="746" class="node-title">Redis 7 + MinIO S3</text>
+  <text x="876" y="770" class="node-code">Таймеры · дедупликация вебхуков</text>
+  <text x="876" y="794" class="node-desc">Локальное хранение PDF, видео</text>
+  <text x="876" y="814" class="node-desc">и вложений рассылок</text>
+
+  <!-- Column 4: Channels & RF Integrations -->
+  <rect x="1206" y="176" width="330" height="680" class="col-box"/>
+  <text x="1230" y="212" class="step-num">04 · КАНАЛЫ, КАССЫ И CRM РФ</text>
+  <text x="1230" y="240" class="col-title">Доставка и сквозные деньги</text>
+
+  <rect x="1230" y="268" width="282" height="136" class="node-blue"/>
+  <text x="1248" y="298" class="node-title">Telegram Bot API + SOCKS5h</text>
+  <text x="1248" y="322" class="node-code">TELEGRAM_API_PROXY_URL</text>
+  <text x="1248" y="346" class="node-desc">Штатный туннель с российских</text>
+  <text x="1248" y="366" class="node-desc">VPS для JSON и multipart;</text>
+  <text x="1248" y="386" class="node-desc">честный статус delivery: unknown</text>
+
+  <rect x="1230" y="424" width="282" height="126" class="node-blue"/>
+  <text x="1248" y="454" class="node-title">Мессенджер MAX</text>
+  <text x="1248" y="478" class="node-code">platform-api.max.ru</text>
+  <text x="1248" y="502" class="node-desc">Параллельный запуск одного</text>
+  <text x="1248" y="522" class="node-desc">сценария в Telegram и MAX</text>
+  <text x="1248" y="540" class="node-desc">с единой аналитикой</text>
+
+  <rect x="1230" y="570" width="282" height="126" class="node"/>
+  <text x="1248" y="600" class="node-title">Приём оплат РФ (HMAC)</text>
+  <text x="1248" y="624" class="node-code">ЮKassa · Prodamus · Т-Касса</text>
+  <text x="1248" y="648" class="node-desc">Robokassa · GetCourse →</text>
+  <text x="1248" y="668" class="node-desc">выдача тега и запуск ветки</text>
+  <text x="1248" y="686" class="node-desc">после оплаты без коннекторов</text>
+
+  <rect x="1230" y="716" width="282" height="112" class="node"/>
+  <text x="1248" y="746" class="node-title">Яндекс.Метрика и CRM</text>
+  <text x="1248" y="770" class="node-code">amoCRM · Битрикс24 · Офлайн-цели</text>
+  <text x="1248" y="794" class="node-desc">Проброс yclid / ClientID от</text>
+  <text x="1248" y="814" class="node-desc">клика в Директе до оплаты</text>
+
+  <!-- Connectors -->
+  <line x1="394" y1="330" x2="434" y2="330" class="arrow-blue"/>
+  <line x1="394" y1="462" x2="434" y2="462" class="arrow"/>
+  <line x1="394" y1="590" x2="434" y2="590" class="arrow"/>
+  <line x1="792" y1="336" x2="832" y2="336" class="arrow-blue"/>
+  <line x1="792" y1="490" x2="832" y2="490" class="arrow-blue"/>
+  <line x1="792" y1="640" x2="832" y2="640" class="arrow"/>
+  <line x1="1164" y1="336" x2="1204" y2="336" class="arrow-blue"/>
+  <line x1="1164" y1="488" x2="1204" y2="488" class="arrow-blue"/>
+  <line x1="1164" y1="636" x2="1204" y2="636" class="arrow"/>
+  <line x1="1164" y1="772" x2="1204" y2="772" class="arrow"/>
+
+  <!-- Footer bar -->
+  <rect x="64" y="888" width="1472" height="64" class="foot-box"/>
+  <text x="96" y="926" class="foot-text">
+    <tspan class="foot-accent">Требования к VPS:</tspan> 2 vCPU · 4 ГБ RAM · 25 ГБ NVMe · Ubuntu 22.04/24.04 · 1 команда: docker compose up -d   |   kurzemnek.ru/tools/freefunnel
+  </text>
+</svg>
