@@ -39,6 +39,22 @@ describe("META_TOOLS", () => {
       "call_tool",
     ])
   })
+
+  test("declare explicit boolean annotations for all four MCP tool hints", () => {
+    const [searchTool, callTool] = META_TOOLS
+    expect(searchTool.annotations).toEqual({
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    })
+    expect(callTool.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true,
+    })
+  })
 })
 
 describe("searchTools", () => {
@@ -140,9 +156,21 @@ describe("searchTools", () => {
   test("resolves Russian search queries via Unicode tokenization and stem mapping", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       specWithTools([
-        { name: "webinars.create", summary: "Create webinar event", method: "post" },
-        { name: "funnelLeads.createForm", summary: "Create mini-landing form", method: "post" },
-        { name: "starterTemplates.list", summary: "List starter funnel templates", method: "get" },
+        {
+          name: "webinars.create",
+          summary: "Create webinar event",
+          method: "post",
+        },
+        {
+          name: "funnelLeads.createForm",
+          summary: "Create mini-landing form",
+          method: "post",
+        },
+        {
+          name: "starterTemplates.list",
+          summary: "List starter funnel templates",
+          method: "get",
+        },
         { name: "aiFiles.create", summary: "Create AI file", method: "post" },
       ]),
     ) as unknown as typeof fetch

@@ -35,6 +35,12 @@ export const META_TOOLS = [
       },
       required: ["query"],
     },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   {
     name: "call_tool",
@@ -50,6 +56,12 @@ export const META_TOOLS = [
         arguments: { type: "object", description: "Arguments for that tool." },
       },
       required: ["name"],
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true,
     },
   },
 ] as const

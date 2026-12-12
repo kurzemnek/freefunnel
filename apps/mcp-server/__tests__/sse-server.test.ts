@@ -102,9 +102,9 @@ describe("makeSessionAuthRecord & verifySessionToken", () => {
       fakeRequest({ url: "/sse?workspace_token=connect-token" }),
     )
     expect(state?.apiKey).toBe("connect-token")
-    expect(
-      state && verifySessionToken("connect-token", state.tokenHash),
-    ).toBe(true)
+    expect(state && verifySessionToken("connect-token", state.tokenHash)).toBe(
+      true,
+    )
     expect(state && verifySessionToken("other-token", state.tokenHash)).toBe(
       false,
     )

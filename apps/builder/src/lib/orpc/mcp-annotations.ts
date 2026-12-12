@@ -24,6 +24,7 @@ export type McpRouteMeta = {
   readOnlyHint?: boolean
   destructiveHint?: boolean
   idempotentHint?: boolean
+  openWorldHint?: boolean
 }
 
 /**

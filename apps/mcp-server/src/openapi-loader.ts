@@ -11,6 +11,7 @@ interface McpOperationMeta {
   alwaysVisible?: boolean
   destructiveHint?: boolean
   idempotentHint?: boolean
+  openWorldHint?: boolean
   readOnlyHint?: boolean
   scope?: string
   visibility?: "default" | "hidden"
@@ -89,6 +90,7 @@ interface OpenAPISchemaObject {
 interface DynamicToolAnnotations {
   destructiveHint: boolean
   idempotentHint: boolean
+  openWorldHint: boolean
   readOnlyHint: boolean
 }
 
@@ -123,6 +125,7 @@ let fetchedAtMs = 0
 let refreshInFlight: Promise<DynamicTool[]> | null = null
 
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete"])
+const TRAILING_SLASHES_RE = /\/+$/
 
 export function toSnakeCase(str: string): string {
   return str
@@ -143,7 +146,8 @@ function extractPathParamNames(pathTemplate: string): string[] {
  * `x-mcp` hints override; otherwise inferred from the HTTP method — a GET is
  * read-only and idempotent by convention, a DELETE is destructive (and still
  * idempotent: deleting twice is a no-op), everything else (POST/PUT/PATCH)
- * defaults to none of the three.
+ * defaults to none of the three, and `openWorldHint` defaults to `true` since
+ * operations invoke a live remote workspace and external messaging channels.
  */
 function buildAnnotations(
   method: string,
@@ -158,6 +162,7 @@ function buildAnnotations(
       (upperMethod === "GET" ||
         upperMethod === "PUT" ||
         upperMethod === "DELETE"),
+    openWorldHint: meta?.openWorldHint ?? true,
   }
 }
 
@@ -338,7 +343,7 @@ function parseOperation(
 function parseToolsFromSpec(spec: OpenAPISpec): DynamicTool[] {
   const explicitEnvUrl = process.env.CHATBOTX_API_URL?.trim()
   const baseUrl = explicitEnvUrl
-    ? env.CHATBOTX_API_URL.replace(/\/+$/, "")
+    ? env.CHATBOTX_API_URL.replace(TRAILING_SLASHES_RE, "")
     : (spec.servers?.[0]?.url ?? env.CHATBOTX_API_URL)
   const tools: DynamicTool[] = []
 

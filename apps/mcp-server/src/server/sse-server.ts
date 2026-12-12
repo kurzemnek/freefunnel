@@ -65,13 +65,13 @@ export function pruneIdleSessions(nowMs = Date.now()): void {
   for (const [sessionId, session] of sseSessions.entries()) {
     if (nowMs - session.lastActiveAtMs > SESSION_IDLE_TTL_MS) {
       sseSessions.delete(sessionId)
-      void session.transport.close().catch(() => undefined)
+      session.transport.close().catch(() => undefined)
     }
   }
   for (const [sessionId, session] of legacySseSessions.entries()) {
     if (nowMs - session.lastActiveAtMs > SESSION_IDLE_TTL_MS) {
       legacySseSessions.delete(sessionId)
-      void session.transport.close().catch(() => undefined)
+      session.transport.close().catch(() => undefined)
     }
   }
 }
@@ -384,7 +384,11 @@ const handleMessagesRequest = async (
 
       const presented = resolveEffectiveRequestToken(req)
       if (!verifySessionToken(presented, resolvedSession.session.tokenHash)) {
-        writePlainText(res, 401, "Unauthorized: invalid or missing session token")
+        writePlainText(
+          res,
+          401,
+          "Unauthorized: invalid or missing session token",
+        )
         return
       }
 

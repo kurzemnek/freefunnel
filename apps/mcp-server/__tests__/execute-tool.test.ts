@@ -7,6 +7,7 @@ const tool: DynamicTool = {
   annotations: {
     destructiveHint: false,
     idempotentHint: true,
+    openWorldHint: true,
     readOnlyHint: true,
   },
   baseUrl: "https://api.example.com",

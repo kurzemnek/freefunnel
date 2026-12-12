@@ -27,6 +27,7 @@ type McpOperationMeta = {
   readOnlyHint?: boolean
   destructiveHint?: boolean
   idempotentHint?: boolean
+  openWorldHint?: boolean
   scope?: string
 }
 

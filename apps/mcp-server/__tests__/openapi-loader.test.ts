@@ -532,18 +532,24 @@ describe("x-mcp visibility, scope, and annotations", () => {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: true,
     })
   })
 
   test("x-mcp annotation hints override the method-inferred defaults", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       specWithOperation({
-        "x-mcp": { visibility: "default", destructiveHint: true },
+        "x-mcp": {
+          visibility: "default",
+          destructiveHint: true,
+          openWorldHint: false,
+        },
       }),
     ) as unknown as typeof fetch
     const { loadOpenApiSpec } = await import("../src/openapi-loader")
     const [tool] = await loadOpenApiSpec()
     expect(tool?.annotations.destructiveHint).toBe(true)
+    expect(tool?.annotations.openWorldHint).toBe(false)
     // readOnlyHint/idempotentHint still fall back to the GET-method default.
     expect(tool?.annotations.readOnlyHint).toBe(true)
   })
@@ -563,6 +569,7 @@ describe("x-mcp visibility, scope, and annotations", () => {
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: true,
+      openWorldHint: true,
     })
   })
 })

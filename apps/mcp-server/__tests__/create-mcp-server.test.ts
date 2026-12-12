@@ -35,7 +35,12 @@ const jsonExecuteResponse = (body: unknown): FetchResponse => ({
 })
 
 type RequestHandler = (request: unknown, extra: unknown) => Promise<unknown>
-type ListToolsResult = { tools: Array<{ name: string }> }
+type ListToolsResult = {
+  tools: Array<{
+    name: string
+    annotations?: Record<string, unknown>
+  }>
+}
 type CallToolResult = {
   isError?: boolean
   content: Array<{ type: string; text: string }>
@@ -125,6 +130,14 @@ describe("createMcpServer", () => {
       "call_tool",
       "tags_list",
     ])
+    for (const listedTool of result.tools) {
+      expect(listedTool.annotations).toEqual({
+        readOnlyHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+        idempotentHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+      })
+    }
   })
 
   test("a hidden tool (excluded from tools/list) is reachable via call_tool", async () => {
