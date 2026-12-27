@@ -1,5 +1,9 @@
 # FreeFunnel (MIT) — открытая платформа воронок для Telegram и MAX на своём сервере
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/kurzemnek-freefunnel-vff2p6?v=2c1296c344d14bd0c9f0b29ecbd9766e&variant=verified)](https://m8ven.ai/mcp/kurzemnek-freefunnel-vff2p6?s=readme)
+[![Docs](https://img.shields.io/badge/Docs-kurzemnek.ru%2Ftools%2Ffreefunnel-4338ca)](https://kurzemnek.ru/tools/freefunnel)
+
 **Открытая self-hosted платформа мессенджер-воронок для Telegram и MAX без абонентской платы за размер базы — с визуальным холстом, мини-лендингами `/p/{slug}`, вебинарным календарём, сквозной аналитикой до оплат и встроенным MCP-сервером для управления через ИИ-агентов (Claude Code, Cursor, Codex).**
 
 > **Происхождение и благодарность upstream:** FreeFunnel — это глубоко переработанный и расширенный MIT-форк открытого ядра **[ChatbotX Community Edition](https://github.com/ChatbotXIO/ChatbotX)** (AhaChat LLC). Мы взяли проверенную промышленную основу (монорепозиторий Next.js + PostgreSQL + BullMQ, визуальный холст, Входящие и базовую схему oRPC/MCP), полностью вычистили закрытые коммерческие `enterprise/`-модули и достроили поверх неё весь российский маркетинговый и агентский контур (мессенджер MAX, изолированный `SOCKS5h` для Telegram, мини-лендинги `/p/` с A/B-сплитом и офлайн-конверсиями Яндекс.Метрики, вебинарный календарь, кассы и CRM РФ, компилятор `FlowSpec`, русификацию и новую дизайн-систему). Подробное разделение базового ядра и наших доработок — в разделе [«Основа ChatbotX и что достроено в FreeFunnel»](#основа-chatbotx-и-что-достроено-в-freefunnel).
